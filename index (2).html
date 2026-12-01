@@ -1,0 +1,2494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة الحراسة العامة للخارجية | التدبير الإداري والتربوي</title>
+  <!-- خطوط عربية عصرية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js للرسوم البيانية -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (xlsx) لقراءة وتصدير ملفات Excel الحقيقية -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- QRCodeJS لتوليد رموز QR حقيقية -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+            cairo: ['Cairo', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f4f7fa;
+    }
+
+    /* تنسيقات الطباعة الرسمية للمستندات والتقارير */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-area, #printable-area * {
+        visibility: visible;
+      }
+      #printable-area {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        margin: 0;
+        padding: 24px;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+        z-index: 9999;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased overflow-x-hidden">
+
+  <!-- حاوية التنبيهات التفاعلية (Toasts) -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- نافذة منبثقة لإضافة تلميذ يدوياً -->
+  <div id="modal-add-student" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-base text-slate-900">إضافة تلميذ(ة) جديد(ة)</h3>
+        <button onclick="closeModal('modal-add-student')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">النسب والاسم الكامل *</label>
+          <input type="text" id="new-st-name" placeholder="أدخل الاسم الكامل للتلميذ(ة)" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رمز مسار *</label>
+            <input type="text" id="new-st-massar" placeholder="G13XXXXXXX" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">المستوى الدراسي *</label>
+            <input type="text" id="new-st-level" placeholder="مثال: الجذع المشترك" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">القسم *</label>
+          <input type="text" id="new-st-class" list="existing-classes-datalist" placeholder="اختر أو اكتب اسم القسم (مثال: ج.م.ع 1)" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          <datalist id="existing-classes-datalist"></datalist>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم ولي الأمر</label>
+            <input type="text" id="new-st-guardian" placeholder="اسم الأب أو الولي" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">هاتف ولي الأمر</label>
+            <input type="tel" id="new-st-phone" placeholder="06XXXXXXXX" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
+          </div>
+        </div>
+      </div>
+      <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeModal('modal-add-student')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">إلغاء</button>
+        <button onclick="saveNewStudentManual()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">حفظ التلميذ(ة)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة منبثقة لإضافة قسم جديد -->
+  <div id="modal-add-class" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-base text-slate-900">إضافة قسم دراسي جديد</h3>
+        <button onclick="closeModal('modal-add-class')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">اسم القسم *</label>
+          <input type="text" id="new-cls-name" placeholder="مثال: الأولى باك علوم تجريبية 1" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">المستوى الدراسي *</label>
+          <input type="text" id="new-cls-level" placeholder="مثال: الأولى باكالوريا" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">رقم القاعة الافتراضية</label>
+          <input type="text" id="new-cls-room" placeholder="مثال: قاعة 05" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+        </div>
+      </div>
+      <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeModal('modal-add-class')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">إلغاء</button>
+        <button onclick="saveNewClassManual()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">إضافة القسم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد تفريغ جميع المعطيات -->
+  <div id="modal-clear-all" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-extrabold text-base text-slate-900">تأكيد تفريغ جميع المعطيات</h3>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        هل أنت متأكد من رغبتك في حذف جميع التلاميذ، الأقسام، سجلات الغياب، الانضباط، والشهادات وإعادة المنصة خاوية تماماً؟ لا يمكن التراجع عن هذه العملية.
+      </p>
+      <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeModal('modal-clear-all')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">تراجع</button>
+        <button onclick="executeClearAllData()" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">نعم، تفريغ الكل</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- ========================================================= -->
+    <!-- القائمة الجانبية (Sidebar) -->
+    <!-- ========================================================= -->
+    <aside id="sidebar" class="fixed inset-y-0 right-0 z-40 w-72 bg-slate-900 text-white transform translate-x-full lg:translate-x-0 lg:static lg:inset-0 transition-transform duration-300 ease-in-out flex flex-col shadow-2xl no-print">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg">
+            <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-base text-white tracking-tight">الحراسة العامة</h1>
+            <p class="text-xs text-emerald-400 font-medium">منصة الخارجية الذكية</p>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- بطاقة المؤسسة القابلة للتخصيص -->
+      <div class="mx-4 mt-4 p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/70 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] text-emerald-400 font-bold">
+          <span class="flex items-center gap-1.5 truncate"><i data-lucide="landmark" class="w-3.5 h-3.5 shrink-0"></i> <span id="sidebar-school-name">المؤسسة التعليمية (غير محددة)</span></span>
+        </div>
+        <p id="sidebar-school-meta" class="text-[11px] text-slate-400 truncate">اضبط معلومات المؤسسة من الإعدادات</p>
+        <button onclick="switchTab('massar')" class="text-[11px] text-emerald-300 hover:underline font-bold flex items-center gap-1 pt-0.5">
+          <i data-lucide="settings" class="w-3 h-3"></i>
+          <span>تعديل إعدادات المؤسسة</span>
+        </button>
+      </div>
+
+      <!-- القائمة الرئيسية للوحدات الثمانية -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" id="nav-menu">
+        <button data-tab="dashboard" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all bg-emerald-600 text-white shadow-md">
+          <span class="flex items-center gap-3"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> لوحة القيادة</span>
+        </button>
+
+        <button data-tab="attendance" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+          <span class="flex items-center gap-3"><i data-lucide="user-check" class="w-4 h-4"></i> تدبير الغياب والتأخر</span>
+          <span id="badge-absent" class="bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button data-tab="passes" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+          <span class="flex items-center gap-3"><i data-lucide="ticket" class="w-4 h-4"></i> التبريرات وتذاكر الدخول</span>
+          <span id="badge-certs" class="bg-sky-500/20 text-sky-300 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button data-tab="discipline" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+          <span class="flex items-center gap-3"><i data-lucide="scale" class="w-4 h-4"></i> الانضباط والسلوك</span>
+        </button>
+
+        <button data-tab="communication" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+          <span class="flex items-center gap-3"><i data-lucide="message-square-ring" class="w-4 h-4"></i> التواصل مع الأسر</span>
+        </button>
+
+        <button data-tab="activities" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+          <span class="flex items-center gap-3"><i data-lucide="sparkles" class="w-4 h-4"></i> الأنشطة والحياة المدرسية</span>
+        </button>
+
+        <button data-tab="reports" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+          <span class="flex items-center gap-3"><i data-lucide="bar-chart-3" class="w-4 h-4"></i> التقارير والإحصاءات</span>
+        </button>
+
+        <button data-tab="massar" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+          <span class="flex items-center gap-3"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i> مسار وإعدادات المؤسسة</span>
+        </button>
+      </nav>
+
+      <!-- تذييل القائمة الجانبية -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/60 space-y-2.5">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xs">
+            ح.ع
+          </div>
+          <div class="flex-1 min-w-0">
+            <p id="sidebar-guard-name" class="text-xs font-bold text-white truncate">الحارس العام للخارجية</p>
+            <p id="sidebar-guard-num" class="text-[11px] text-slate-400 truncate">مصلحة الحراسة العامة</p>
+          </div>
+        </div>
+        <button onclick="openModal('modal-clear-all')" class="w-full py-1.5 px-3 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/50 text-[11px] text-rose-200 flex items-center justify-center gap-1.5 transition-all">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>تفريغ جميع المعطيات</span>
+        </button>
+      </div>
+    </aside>
+
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/60 z-30 hidden lg:hidden no-print"></div>
+
+    <!-- ========================================================= -->
+    <!-- المحتوى الرئيسي -->
+    <!-- ========================================================= -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- الشريط العلوي -->
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 no-print">
+        <div class="flex items-center gap-3">
+          <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="text-lg sm:text-xl font-extrabold text-slate-900">لوحة القيادة العامة</h2>
+            <p id="header-date-subtitle" class="text-xs text-slate-500">نظام التدبير الإداري والتربوي للحراسة العامة</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="relative hidden md:block w-60">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="global-search-input" placeholder="بحث باسم التلميذ أو رمز مسار..." class="w-full pr-10 pl-3 py-2 text-xs bg-slate-100 border border-transparent focus:bg-white focus:border-emerald-500 rounded-xl outline-none transition-all" />
+          </div>
+
+          <button onclick="openModal('modal-add-student')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">إضافة تلميذ</span>
+          </button>
+
+          <button onclick="switchTab('massar')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all">
+            <i data-lucide="settings" class="w-4 h-4 text-emerald-600"></i>
+            <span class="hidden sm:inline">إعدادات المؤسسة ومسار</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- الحاوية الرئيسية للأقسام الثمانية -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ********************************************************* -->
+        <!-- 1. لوحة القيادة (Dashboard) -->
+        <!-- ********************************************************* -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- شريط ترحيبي للبدء السريع عندما تكون قاعدة البيانات فارغة -->
+          <div id="empty-welcome-banner" class="bg-gradient-to-l from-slate-900 to-slate-800 text-white p-6 rounded-2xl shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-1.5 max-w-2xl">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> منصة جاهزة للاستعمال الفعلي
+              </span>
+              <h3 class="text-lg sm:text-xl font-extrabold">قاعدة البيانات خاوية وجاهزة لاستقبال معطيات مؤسستك</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                ابدأ بضبط اسم المؤسسة والأكاديمية والمديرية، ثم استورد لوائح التلاميذ من ملف Excel المُصدَّر من منظومة "مسار" أو أضف الأقسام والتلاميذ يدوياً.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2.5 shrink-0">
+              <button onclick="switchTab('massar')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>إعداد المؤسسة واستيراد مسار</span>
+              </button>
+              <button onclick="openModal('modal-add-student')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>إضافة تلميذ يدوياً</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- مؤشرات الأداء الفورية -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+              <div>
+                <p class="text-xs font-bold text-slate-500">نسبة الحضور اليومي</p>
+                <h3 id="dash-attendance-rate" class="text-2xl font-extrabold text-slate-900 mt-1">0%</h3>
+                <p id="dash-present-fraction" class="text-xs text-emerald-600 font-semibold mt-1.5">0 من أصل 0 تلميذ</p>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+              <div>
+                <p class="text-xs font-bold text-slate-500">عدد الغائبين اليوم</p>
+                <h3 id="dash-absent-count" class="text-2xl font-extrabold text-rose-600 mt-1">0</h3>
+                <p id="dash-unexcused-sub" class="text-xs text-slate-500 mt-1.5">منهم 0 غير مبرر</p>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="user-x" class="w-6 h-6"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+              <div>
+                <p class="text-xs font-bold text-slate-500">المتأخرون اليوم</p>
+                <h3 id="dash-late-count" class="text-2xl font-extrabold text-amber-600 mt-1">0</h3>
+                <p class="text-xs text-slate-500 mt-1.5">تتطلب تسوية أوراق الدخول</p>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="clock" class="w-6 h-6"></i>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+              <div>
+                <p class="text-xs font-bold text-slate-500">ملفات مستعجلة (هدر مدرسي)</p>
+                <h3 id="dash-urgent-count" class="text-2xl font-extrabold text-slate-900 mt-1">0</h3>
+                <p class="text-xs text-rose-600 font-semibold mt-1.5">تجاوزوا 12 ساعة غير مبررة</p>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center">
+                <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- صف: الأقسام التي لم يسجل غيابها بعد + التلاميذ المتأخرون اليوم -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                  </span>
+                  <div>
+                    <h3 class="font-bold text-sm sm:text-base text-slate-900">الأقسام التي لم يُسجّل غيابها بعد</h3>
+                    <p class="text-xs text-slate-500">متابعة ضبط الغياب خلال الحصة الجارية</p>
+                  </div>
+                </div>
+                <span id="unrecorded-classes-badge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">0 أقسام</span>
+              </div>
+              <div id="unrecorded-classes-list" class="p-4 space-y-2.5 flex-1"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                    <i data-lucide="alarm-clock" class="w-5 h-5"></i>
+                  </span>
+                  <div>
+                    <h3 class="font-bold text-sm sm:text-base text-slate-900">التلاميذ المتأخرون اليوم</h3>
+                    <p class="text-xs text-slate-500">إصدار فوري لورقة السماح بالدخول</p>
+                  </div>
+                </div>
+                <button onclick="switchTab('attendance')" class="text-xs font-bold text-emerald-700 hover:underline">الكل</button>
+              </div>
+              <div id="dash-late-students-list" class="p-4 space-y-2.5 flex-1"></div>
+            </div>
+          </div>
+
+          <!-- مبيان تطور الغياب + التنبيهات العاجلة -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+              <h3 class="font-bold text-base text-slate-900 mb-1">إحصاء ساعات الغياب المسجلة</h3>
+              <p class="text-xs text-slate-500 mb-4">يتحدث تلقائياً بمجرد تسجيل حالات الغياب</p>
+              <div class="h-64">
+                <canvas id="dashboardAbsenceChart"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="p-5 border-b border-slate-100">
+                <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                  <i data-lucide="siren" class="w-5 h-5 text-rose-600"></i>
+                  <span>التنبيهات العاجلة (حالات الانقطاع المحتمل)</span>
+                </h3>
+                <p class="text-xs text-slate-500">تلاميذ تجاوزوا 12 ساعة غياب غير مبرر وتتطلب حالتهم مسطرة التبليغ</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-xs font-bold border-b border-slate-200">
+                      <th class="py-3 px-4">التلميذ(ة)</th>
+                      <th class="py-3 px-4">القسم</th>
+                      <th class="py-3 px-4">غير مبرر</th>
+                      <th class="py-3 px-4">الخطورة</th>
+                      <th class="py-3 px-4 text-center">تدخل سريع</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-urgent-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- 2. تدبير الغياب والتأخر (Attendance Management) -->
+        <!-- ********************************************************* -->
+        <section id="view-attendance" class="hidden space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-bold text-base text-slate-900">سجل المواظبة والغياب اليومي</h3>
+                <p class="text-xs text-slate-500">أضف الأقسام والتلاميذ يدوياً أو استوردهم من مسار للبدء في ضبط الغياب</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openModal('modal-add-class')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold">
+                  <i data-lucide="folder-plus" class="w-4 h-4 text-slate-700"></i>
+                  <span>إضافة قسم جديد</span>
+                </button>
+                <button onclick="openModal('modal-add-student')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  <span>إضافة تلميذ يدوياً</span>
+                </button>
+                <button onclick="switchTab('massar')" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+                  <span>استيراد من مسار</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">المستوى الدراسي</label>
+                <select id="att-level-filter" onchange="onLevelFilterChange()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold outline-none focus:border-emerald-500">
+                  <option value="all">جميع المستويات</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">القسم</label>
+                <select id="att-class-filter" onchange="renderAttendanceTable()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold outline-none focus:border-emerald-500">
+                  <option value="all">جميع الأقسام (0)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">التاريخ</label>
+                <input type="date" id="att-date-input" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold outline-none focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">الحصة الدراسية / اليوم الكامل</label>
+                <select id="att-slot-select" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold outline-none focus:border-emerald-500">
+                  <option value="اليوم الكامل (8 ساعات)">اليوم الكامل (8 ساعات)</option>
+                  <option value="08:00 - 09:00 (الحصة 1)">08:00 - 09:00 (الحصة 1)</option>
+                  <option value="09:00 - 10:00 (الحصة 2)">09:00 - 10:00 (الحصة 2)</option>
+                  <option value="10:00 - 11:00 (الحصة 3)">10:00 - 11:00 (الحصة 3)</option>
+                  <option value="11:00 - 12:00 (الحصة 4)">11:00 - 12:00 (الحصة 4)</option>
+                  <option value="14:00 - 15:00 (الحصة 5)">14:00 - 15:00 (الحصة 5)</option>
+                  <option value="15:00 - 16:00 (الحصة 6)">15:00 - 16:00 (الحصة 6)</option>
+                  <option value="16:00 - 17:00 (الحصة 7)">16:00 - 17:00 (الحصة 7)</option>
+                  <option value="17:00 - 18:00 (الحصة 8)">17:00 - 18:00 (الحصة 8)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700">حاضر: <span id="att-count-present">0</span></span>
+                <span class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700">غير مبرر: <span id="att-count-unexcused">0</span></span>
+                <span class="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700">شهادة طبية: <span id="att-count-medical">0</span></span>
+                <span class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700">عذر عائلي: <span id="att-count-family">0</span></span>
+                <span class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700">تأخر: <span id="att-count-late">0</span></span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="markVisibleStudentsPresent()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all">
+                  ضبط القسم كحاضر
+                </button>
+                <button onclick="confirmClassAttendanceRecord()" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>تأكيد تسجيل الغياب</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- جدول التلاميذ -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                    <th class="py-3.5 px-4">ر.ت</th>
+                    <th class="py-3.5 px-4">التلميذ(ة)</th>
+                    <th class="py-3.5 px-4">رقم مسار</th>
+                    <th class="py-3.5 px-4">القسم</th>
+                    <th class="py-3.5 px-4">الوضعية والسبب</th>
+                    <th class="py-3.5 px-4">التراكمي (ساعات)</th>
+                    <th class="py-3.5 px-4 text-center">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- 3. بوابة تبرير الغياب وتذاكر الدخول وأرشفة الشهادات الطبية -->
+        <!-- ********************************************************* -->
+        <section id="view-passes" class="hidden space-y-6">
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 no-print">
+            <button id="subtab-btn-ticket" onclick="switchPassesSubtab('ticket')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">
+              إصدار تذاكر الدخول والاستدعاءات (QR)
+            </button>
+            <button id="subtab-btn-certs" onclick="switchPassesSubtab('certs')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+              أرشيف الشهادات الطبية الإلكتروني
+            </button>
+          </div>
+
+          <!-- 3.1 إصدار تذكرة دخول مع QR Code حقيقي -->
+          <div id="passes-subtab-ticket" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4 h-fit no-print">
+              <h3 class="font-bold text-base text-slate-900">إعداد الوثيقة الإدارية</h3>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">نوع الوثيقة</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" id="doc-btn-pass" onclick="selectDocumentType('pass')" class="py-2 px-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-800">
+                    ورقة دخول
+                  </button>
+                  <button type="button" id="doc-btn-summons" onclick="selectDocumentType('summons')" class="py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">
+                    استدعاء ولي أمر
+                  </button>
+                  <button type="button" id="doc-btn-commitment" onclick="selectDocumentType('commitment')" class="py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">
+                    التزام كتابي
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">التلميذ(ة)</label>
+                <select id="pass-student-select" onchange="renderOfficialDocumentPreview()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold outline-none"></select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">سبب التبرير / الإصدار</label>
+                <select id="pass-reason-select" onchange="renderOfficialDocumentPreview()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold outline-none">
+                  <option value="حضور ولي الأمر لتبرير الغياب">حضور ولي الأمر لتبرير الغياب</option>
+                  <option value="تقديم شهادة طبية مصادق عليها">تقديم شهادة طبية مصادق عليها</option>
+                  <option value="ظرف عائلي طارئ مبرر">ظرف عائلي طارئ مبرر</option>
+                  <option value="تأخر صباحي عن الحصة الأولى">تأخر صباحي عن الحصة الأولى</option>
+                  <option value="تجاوز عتبة الغياب غير المبرر">تجاوز عتبة الغياب غير المبرر</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">التاريخ</label>
+                  <input type="date" id="pass-date-input" onchange="renderOfficialDocumentPreview()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">الساعة</label>
+                  <input type="time" id="pass-time-input" value="08:30" onchange="renderOfficialDocumentPreview()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ملاحظات الحارس العام</label>
+                <textarea id="pass-notes-input" rows="2" oninput="renderOfficialDocumentPreview()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">يُسمح للتلميذ(ة) بالالتحاق بالفصل الدراسي بعد تسوية وضعيته الإدارية.</textarea>
+              </div>
+
+              <button onclick="triggerPrintDocument()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md flex items-center justify-center gap-2 transition-all">
+                <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i>
+                <span>طباعة الوثيقة الرسمية</span>
+              </button>
+            </div>
+
+            <!-- المعاينة الرسمية مع ترويسة المؤسسة المخصصة و QR Code حقيقي -->
+            <div class="lg:col-span-7 bg-slate-200/70 p-4 sm:p-6 rounded-2xl border border-slate-300 flex items-center justify-center">
+              <div id="printable-area" class="bg-white w-full max-w-xl p-6 sm:p-8 rounded-lg shadow-lg border-2 border-slate-900 text-slate-900 space-y-5">
+                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-4 text-[11px] leading-relaxed">
+                  <div class="font-bold">
+                    <p>المملكة المغربية</p>
+                    <p>وزارة التربية الوطنية والتعليم الأولي والرياضة</p>
+                    <p id="doc-header-academy">الأكاديمية الجهوية للتربية والتكوين</p>
+                    <p id="doc-header-directorate">المديرية الإقليمية</p>
+                    <p id="doc-header-school" class="text-emerald-900 mt-0.5">المؤسسة التعليمية</p>
+                  </div>
+                  <div class="text-left font-bold">
+                    <p id="doc-header-guard-office">مصلحة الحراسة العامة للخارجية</p>
+                    <p>الموسم الدراسي: <span id="doc-header-year">2026/2027</span></p>
+                    <p>الرقم الترتيبي: <span id="doc-serial-num" class="font-mono">2026/0001</span></p>
+                    <p>التاريخ: <span id="doc-preview-date">--</span></p>
+                  </div>
+                </div>
+
+                <div class="text-center">
+                  <span id="doc-preview-title" class="inline-block px-6 py-2 border-2 border-slate-900 rounded font-extrabold text-base sm:text-lg bg-slate-50">
+                    ورقة السماح بالدخول إلى القسم
+                  </span>
+                </div>
+
+                <div class="space-y-3 text-xs sm:text-sm leading-loose">
+                  <p>بناءً على مقتضيات النظام الداخلي للمؤسسة، يشهد الحارس العام للخارجية أن التلميذ(ة):</p>
+                  <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-3.5 rounded border border-slate-300 text-xs">
+                    <p>الاسم الكامل: <strong id="doc-student-name" class="text-sm">--</strong></p>
+                    <p>رقم مسار: <strong id="doc-student-massar" class="font-mono">--</strong></p>
+                    <p>القسم: <strong id="doc-student-class">--</strong></p>
+                    <p>ساعة الإصدار: <strong id="doc-preview-time" class="font-mono">08:30</strong></p>
+                  </div>
+                  <p>السبب / المبرر الإداري: <strong id="doc-preview-reason">حضور ولي الأمر لتبرير الغياب</strong></p>
+                  <div class="p-3 rounded bg-slate-50 border-r-4 border-slate-800 text-xs">
+                    <strong>توجيهات الإدارة:</strong> <span id="doc-preview-notes">يُسمح للتلميذ(ة) بالالتحاق بالفصل الدراسي بعد تسوية وضعيته الإدارية.</span>
+                  </div>
+                </div>
+
+                <div class="pt-5 border-t border-slate-300 flex items-end justify-between gap-4">
+                  <div class="flex items-center gap-3">
+                    <div id="qrcode-container" class="p-1.5 border border-slate-400 rounded bg-white"></div>
+                    <div class="text-[10px] text-slate-600 max-w-[160px] leading-normal">
+                      <strong>رمز التحقق الرقمي (QR)</strong><br/>
+                      امسح الرمز للتحقق من رقم التذكرة ومطابقة بيانات التلميذ.
+                    </div>
+                  </div>
+                  <div class="text-center text-xs">
+                    <p class="font-bold mb-9">خاتم وتوقيع الحارس العام للخارجية</p>
+                    <p id="doc-footer-guard-name" class="text-[11px] text-slate-500">الحارس العام للخارجية</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3.2 أرشيف الشهادات الطبية الإلكتروني -->
+          <div id="passes-subtab-certs" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3.5 h-fit">
+              <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                <i data-lucide="file-heart" class="w-5 h-5 text-emerald-600"></i>
+                <span>إيداع وأرشفة شهادة طبية</span>
+              </h3>
+              <p class="text-xs text-slate-500">يتم تحويل ساعات غياب التلميذ غير المبررة إلى "مبررة" تلقائياً عند الأرشفة.</p>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">التلميذ(ة)</label>
+                <select id="cert-student-select" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الشهادة</label>
+                  <input type="date" id="cert-date-input" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">مدة الراحة (أيام)</label>
+                  <input type="number" id="cert-days-input" value="2" min="1" max="30" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطبيب / المركز الصحي</label>
+                <input type="text" id="cert-doctor-input" placeholder="أدخل اسم الطبيب أو المركز الصحي" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">إرفاق نسخة رقمية (صورة أو PDF)</label>
+                <input type="file" id="cert-file-input" accept=".pdf,image/*" class="w-full text-xs text-slate-600 file:ml-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
+              </div>
+
+              <button onclick="archiveMedicalCertificate()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all">
+                أرشفة الشهادة وتبرير الغياب
+              </button>
+            </div>
+
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">
+                سجل الشهادات الطبية المؤرشفة إلكترونياً
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                      <th class="py-3 px-4">التلميذ(ة)</th>
+                      <th class="py-3 px-4">القسم</th>
+                      <th class="py-3 px-4">تاريخ الشهادة</th>
+                      <th class="py-3 px-4">المدة</th>
+                      <th class="py-3 px-4">الطبيب</th>
+                      <th class="py-3 px-4">المرفق</th>
+                    </tr>
+                  </thead>
+                  <tbody id="certs-archive-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- 4. تتبع الانضباط والسلوك (Discipline & Behavior) -->
+        <!-- ********************************************************* -->
+        <section id="view-discipline" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3.5 h-fit">
+              <h3 class="font-bold text-base text-slate-900">تدوين في السجل التربوي للتلميذ</h3>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">التلميذ(ة)</label>
+                <select id="disc-student-select" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">تصنيف السجل</label>
+                <select id="disc-category-select" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+                  <option value="praise">نقطة تميز وسلوك حسن (+5 نقاط)</option>
+                  <option value="teacher_report">تقرير أستاذ مادة (-5 نقاط)</option>
+                  <option value="commitment">تعهد والتزام كتابي (-10 نقاط)</option>
+                  <option value="council">استدعاء / مقرر مجلس الانضباط (-15 نقطة)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الجهة المبلّغة / الأستاذ</label>
+                <input type="text" id="disc-source-input" placeholder="مثال: أستاذ المادة / الحراسة العامة" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">تفاصيل الواقعة أو المبادرة</label>
+                <textarea id="disc-details-input" rows="3" placeholder="اكتب تفاصيل الواقعة التربوية..." class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"></textarea>
+              </div>
+              <button onclick="addDisciplineEntry()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all">
+                حفظ وتحديث رصيد السلوك
+              </button>
+            </div>
+
+            <div class="lg:col-span-8 space-y-4">
+              <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <h4 class="font-bold text-xs text-slate-700 mb-3">أرصدة السلوك والمواظبة (الرصيد الأساسي: 100 نقطة)</h4>
+                <div id="behavior-scores-bar" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+              </div>
+
+              <div id="discipline-entries-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- 5. التواصل الفوري مع الأسر (Family Communication) -->
+        <!-- ********************************************************* -->
+        <section id="view-communication" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4 h-fit">
+              <h3 class="font-bold text-base text-slate-900">إرسال إشعار فوري لولي الأمر</h3>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">التلميذ(ة) المعني(ة)</label>
+                <select id="comm-student-select" onchange="updateCommRecipientInfo()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></select>
+                <p id="comm-guardian-info" class="text-[11px] text-emerald-700 font-semibold mt-1"></p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">قناة الإرسال</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" id="ch-btn-whatsapp" onclick="selectCommChannel('WhatsApp')" class="py-2 px-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-800">WhatsApp</button>
+                  <button type="button" id="ch-btn-sms" onclick="selectCommChannel('SMS')" class="py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">SMS</button>
+                  <button type="button" id="ch-btn-email" onclick="selectCommChannel('Email')" class="py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600">البريد الإلكتروني</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">قالب الرسالة الجاهز</label>
+                <select id="comm-template-select" onchange="fillCommTemplate()" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+                  <option value="absence">إشعار بغياب غير مبرر اليوم</option>
+                  <option value="late">تنبيه بتكرار التأخر الصباحي</option>
+                  <option value="summons">استدعاء عاجل للحضور إلى الإدارة</option>
+                  <option value="praise">تنويه بسلوك حسن وتميز تربوي</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">محتوى الرسالة</label>
+                <textarea id="comm-message-textarea" rows="4" class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs leading-relaxed"></textarea>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="sendInternalNotification()" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                  <i data-lucide="send" class="w-4 h-4 text-emerald-400"></i>
+                  <span>إرسال وتوثيق في السجل</span>
+                </button>
+                <button onclick="openRealWhatsAppWeb()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                  <span>فتح WhatsApp Web</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900">سجل إثبات الإرسال والتبليغ (Delivery Log)</h3>
+                  <p class="text-xs text-slate-500">حجة إدارية توثق تاريخ وساعة وقناة إشعار ولي الأمر</p>
+                </div>
+                <span id="comm-total-badge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">0 مراسلات</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                      <th class="py-3 px-4">التلميذ(ة)</th>
+                      <th class="py-3 px-4">ولي الأمر</th>
+                      <th class="py-3 px-4">القناة</th>
+                      <th class="py-3 px-4">نص الرسالة</th>
+                      <th class="py-3 px-4">التوقيت</th>
+                      <th class="py-3 px-4">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody id="comm-delivery-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- 6. الأنشطة والحياة المدرسية (School Life & Activities) -->
+        <!-- ********************************************************* -->
+        <section id="view-activities" class="hidden space-y-6">
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+            <button id="act-btn-clubs" onclick="switchActivitySubtab('clubs')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">الأندية التربوية</button>
+            <button id="act-btn-accidents" onclick="switchActivitySubtab('accidents')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">تتبع الحوادث المدرسية والتأمين</button>
+            <button id="act-btn-guard" onclick="switchActivitySubtab('guard')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">توزيع الحراسة اليومية</button>
+          </div>
+
+          <!-- 6.1 الأندية التربوية -->
+          <div id="act-subtab-clubs" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3.5 h-fit">
+              <h3 class="font-bold text-base text-slate-900">تسجيل منخرط في نادي تربوي</h3>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">اسم النادي التربوي *</label>
+                <input type="text" id="club-name-input" list="clubs-suggestions" placeholder="اختر أو اكتب اسم النادي التربوي" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                <datalist id="clubs-suggestions">
+                  <option value="نادي المواطنة وحقوق الإنسان">
+                  <option value="النادي البيئي والتنمية المستدامة">
+                  <option value="النادي الثقافي والفني والمسرح">
+                  <option value="النادي الرياضي المدرسي">
+                  <option value="النادي العلمي والمعلوميات والروبوتيك">
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">التلميذ(ة)</label>
+                <select id="club-student-select" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الصفة داخل النادي</label>
+                <select id="club-role-select" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+                  <option value="منخرط نشيط">منخرط نشيط</option>
+                  <option value="منسق النادي">منسق النادي</option>
+                  <option value="مقرر اللجنة">مقرر اللجنة</option>
+                </select>
+              </div>
+              <button onclick="addStudentToClub()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                إضافة للائحة النادي
+              </button>
+            </div>
+
+            <div class="lg:col-span-8" id="clubs-cards-container"></div>
+          </div>
+
+          <!-- 6.2 تتبع الحوادث المدرسية -->
+          <div id="act-subtab-accidents" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 h-fit">
+              <h3 class="font-bold text-base text-slate-900 text-rose-700">التصريح بحادثة مدرسية</h3>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">التلميذ(ة) المصاب(ة)</label>
+                <select id="acc-student-select" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الحادثة</label>
+                  <input type="date" id="acc-date-input" class="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">مكان الحادثة</label>
+                  <input type="text" id="acc-place-input" placeholder="الملعب / الساحة..." class="w-full p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">طبيعة الإصابة والإسعافات</label>
+                <input type="text" id="acc-injury-input" placeholder="وصف الإصابة والإجراءات المتخذة" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">رقم ملف التأمين المدرسي</label>
+                <input type="text" id="acc-insurance-input" placeholder="رقم وصل التأمين المدرسي" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
+              </div>
+              <button onclick="addSchoolAccident()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+                فتح محضر الحادثة المدرسية
+              </button>
+            </div>
+
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">سجل الحوادث المدرسية وملفات التأمين</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                      <th class="py-3 px-4">التلميذ(ة)</th>
+                      <th class="py-3 px-4">التاريخ والمكان</th>
+                      <th class="py-3 px-4">نوع الإصابة</th>
+                      <th class="py-3 px-4">رقم التأمين</th>
+                      <th class="py-3 px-4">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accidents-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6.3 توزيع الحراسة اليومية -->
+          <div id="act-subtab-guard" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 h-fit">
+              <h3 class="font-bold text-base text-slate-900">إضافة نقطة حراسة ومداومة</h3>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الفضاء / نقطة الحراسة *</label>
+                <input type="text" id="guard-spot-input" placeholder="مثال: البوابة الرئيسية / الساحة" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المكلف بالفترة الصباحية</label>
+                <input type="text" id="guard-morning-input" placeholder="اسم العون أو الإطار الإداري" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المكلف بفترة الاستراحة</label>
+                <input type="text" id="guard-break-input" placeholder="اسم المكلف بالاستراحة" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المكلف بالفترة المسائية</label>
+                <input type="text" id="guard-afternoon-input" placeholder="اسم العون أو الإطار الإداري" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <button onclick="addGuardShiftEntry()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                إضافة للجدول اليومي
+              </button>
+            </div>
+
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">
+                جدول توزيع المداومة والحراسة اليومية
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                      <th class="py-3.5 px-4">الفضاء / النقطة</th>
+                      <th class="py-3.5 px-4">الفترة الصباحية</th>
+                      <th class="py-3.5 px-4">فترة الاستراحة</th>
+                      <th class="py-3.5 px-4">الفترة المسائية</th>
+                      <th class="py-3.5 px-4 text-center">حذف</th>
+                    </tr>
+                  </thead>
+                  <tbody id="guard-schedule-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- 7. التقارير والإحصاءات (Reports & Analytics) -->
+        <!-- ********************************************************* -->
+        <section id="view-reports" class="hidden space-y-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">التقارير الدورية ولوائح الهدر المدرسي</h3>
+              <p class="text-xs text-slate-500">استخراج فوري لملفات Excel (.xlsx) وتقارير الطباعة الرسمية PDF</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="exportRealExcelReport()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>تصدير Excel (.xlsx)</span>
+              </button>
+              <button onclick="window.print()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm">
+                <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i>
+                <span>طباعة التقرير / PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 bg-slate-50 border-b border-slate-200 font-bold text-sm text-slate-900">
+              1. الإحصاء الدوري للغياب حسب الأقسام
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-white text-slate-500 text-xs font-bold border-b border-slate-200">
+                    <th class="py-3 px-4">القسم</th>
+                    <th class="py-3 px-4">المستوى</th>
+                    <th class="py-3 px-4">عدد التلاميذ</th>
+                    <th class="py-3 px-4">الساعات المبررة</th>
+                    <th class="py-3 px-4">الساعات غير المبررة</th>
+                    <th class="py-3 px-4">نسبة المواظبة</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-classes-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-4 bg-rose-50/70 border-b border-rose-100 font-bold text-sm text-rose-900 flex items-center justify-between">
+              <span>2. لائحة التلاميذ المنقطعين أو المهددين بالهدر المدرسي (تجاوزوا 10 ساعات غير مبررة)</span>
+              <span id="dropout-risk-count" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs">0</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-white text-slate-500 text-xs font-bold border-b border-slate-200">
+                    <th class="py-3 px-4">التلميذ(ة)</th>
+                    <th class="py-3 px-4">رقم مسار</th>
+                    <th class="py-3 px-4">القسم</th>
+                    <th class="py-3 px-4">ساعات غير مبررة</th>
+                    <th class="py-3 px-4">هاتف ولي الأمر</th>
+                    <th class="py-3 px-4">الإجراء الإداري المقترح</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-dropout-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- 8. التكامل مع منظومة "مسار" وإعدادات المؤسسة -->
+        <!-- ********************************************************* -->
+        <section id="view-massar" class="hidden space-y-6">
+          <!-- بطاقة إعدادات المؤسسة الرسمية -->
+          <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="landmark" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-base text-slate-900">إعدادات المؤسسة التعليمية والترويسة الرسمية</h3>
+                  <p class="text-xs text-slate-500">تُعتمد هذه المعطيات تلقائياً في ترويسة أوراق الدخول والاستدعاءات والتقارير</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الأكاديمية الجهوية للتربية والتكوين</label>
+                <input type="text" id="cfg-academy" placeholder="مثال: الأكاديمية الجهوية مراكش - آسفي" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">المديرية الإقليمية</label>
+                <input type="text" id="cfg-directorate" placeholder="مثال: المديرية الإقليمية بمراكش" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">اسم المؤسسة التعليمية</label>
+                <input type="text" id="cfg-school" placeholder="مثال: الثانوية التأهيلية..." class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">اسم الحارس العام للخارجية</label>
+                <input type="text" id="cfg-guard-name" placeholder="الاسم الكامل للحارس العام" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">رقم مصلحة الحراسة العامة</label>
+                <input type="text" id="cfg-guard-office" placeholder="مثال: الحراسة العامة للخارجية رقم 1" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">الموسم الدراسي</label>
+                <input type="text" id="cfg-year" placeholder="2026/2027" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+              <button onclick="saveInstitutionSettings()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>حفظ إعدادات المؤسسة</span>
+              </button>
+
+              <button onclick="openModal('modal-clear-all')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-2">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span>تفريغ جميع معطيات المنصة</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- استيراد ملفات Excel مسار وجداول الحصص -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-base text-slate-900">استيراد لوائح التلاميذ من "مسار"</h3>
+                  <p class="text-xs text-slate-500">قراءة مباشرة لملفات Excel المُصدَّرة من Massar</p>
+                </div>
+              </div>
+
+              <div class="border-2 border-dashed border-emerald-300 rounded-2xl p-6 text-center bg-emerald-50/40 space-y-3">
+                <i data-lucide="upload-cloud" class="w-10 h-10 text-emerald-600 mx-auto"></i>
+                <p class="text-xs font-bold text-slate-800">اختر ملف Excel لوائح التلاميذ (.xlsx / .xls / .csv)</p>
+                <p class="text-[11px] text-slate-500">الأعمدة: رمز مسار، النسب والاسم، القسم، المستوى، ولي الأمر، الهاتف</p>
+                <input type="file" id="massar-excel-input" accept=".xlsx,.xls,.csv" onchange="handleMassarExcelUpload(event)" class="block w-full text-xs text-slate-600 file:mx-auto file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer" />
+              </div>
+
+              <button onclick="downloadEmptyMassarTemplate()" class="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-2">
+                <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+                <span>تحميل قالب Excel فارغ بصيغة مسار لتعبئته</span>
+              </button>
+            </div>
+
+            <!-- إضافة جدول حصص يدوي -->
+            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-sm text-slate-900">جداول الحصص الدراسية</h3>
+                  <p class="text-xs text-slate-500">أضف حصص الأقسام لربط الغياب بأستاذ المادة والقاعة</p>
+                </div>
+              </div>
+
+              <div class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <input type="text" id="tt-class" list="existing-classes-datalist" placeholder="القسم" class="p-2 rounded-lg border border-slate-200 text-xs bg-white" />
+                <input type="text" id="tt-slot" placeholder="اليوم والحصة" class="p-2 rounded-lg border border-slate-200 text-xs bg-white" />
+                <input type="text" id="tt-subject" placeholder="المادة" class="p-2 rounded-lg border border-slate-200 text-xs bg-white" />
+                <input type="text" id="tt-teacher" placeholder="الأستاذ(ة)" class="p-2 rounded-lg border border-slate-200 text-xs bg-white" />
+                <button onclick="addTimetableRow()" class="p-2 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">+ إضافة حصة</button>
+              </div>
+
+              <div class="overflow-x-auto flex-1">
+                <table class="w-full text-right border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                      <th class="py-3 px-4">القسم</th>
+                      <th class="py-3 px-4">اليوم والحصة</th>
+                      <th class="py-3 px-4">المادة</th>
+                      <th class="py-3 px-4">أستاذ المادة</th>
+                      <th class="py-3 px-4 text-center">حذف</th>
+                    </tr>
+                  </thead>
+                  <tbody id="massar-timetable-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- المنطق البرمجي الشامل وحفظ الحالة الخاوية في localStorage -->
+  <!-- ========================================================= -->
+  <script>
+    // مفتاح تخزين نظيف وجديد خالٍ من أي بيانات تجريبية سابقة
+    const STORAGE_KEY = 'harrasa_ama_clean_v3';
+
+    const EMPTY_STATE = {
+      settings: {
+        academy: "",
+        directorate: "",
+        schoolName: "",
+        guardName: "",
+        guardOffice: "مصلحة الحراسة العامة للخارجية",
+        schoolYear: "2026/2027"
+      },
+      students: [],
+      recordedClassesToday: [],
+      allClasses: [],
+      medicalCertificates: [],
+      disciplineLogs: [],
+      commLogs: [],
+      clubMembers: [],
+      accidents: [],
+      guardSchedule: [],
+      timetables: []
+    };
+
+    let appState = loadState();
+    let currentDocType = 'pass';
+    let currentCommChannel = 'WhatsApp';
+    let dashboardChartInstance = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...JSON.parse(JSON.stringify(EMPTY_STATE)), ...parsed };
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return JSON.parse(JSON.stringify(EMPTY_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function executeClearAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = JSON.parse(JSON.stringify(EMPTY_STATE));
+      saveState();
+      closeModal('modal-clear-all');
+      refreshAllUI();
+      showToast("تم تفريغ جميع المعطيات بنجاح. المنصة الآن خاوية وجاهزة لإدخال معطياتك.", "info");
+    }
+
+    // التهيئة عند التحميل
+    document.addEventListener('DOMContentLoaded', () => {
+      const todayISO = new Date().toISOString().split('T')[0];
+      ['att-date-input', 'pass-date-input', 'cert-date-input', 'acc-date-input'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = todayISO;
+      });
+
+      setupNavigation();
+      refreshAllUI();
+      initDashboardChart();
+
+      document.getElementById('global-search-input').addEventListener('input', () => {
+        renderAttendanceTable();
+      });
+    });
+
+    function refreshAllUI() {
+      applyInstitutionSettingsUI();
+      populateAllStudentSelects();
+      populateClassFilters();
+      renderDashboard();
+      renderAttendanceTable();
+      renderOfficialDocumentPreview();
+      renderMedicalCertificates();
+      renderDisciplineSection();
+      renderCommSection();
+      renderActivitiesSection();
+      renderReportsSection();
+      renderMassarTimetable();
+      updateDashboardChart();
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // إدارة النوافذ المنبثقة (Modals)
+    // =========================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    // =========================================================
+    // إعدادات المؤسسة الرسمية
+    // =========================================================
+    function applyInstitutionSettingsUI() {
+      const s = appState.settings;
+      document.getElementById('cfg-academy').value = s.academy || "";
+      document.getElementById('cfg-directorate').value = s.directorate || "";
+      document.getElementById('cfg-school').value = s.schoolName || "";
+      document.getElementById('cfg-guard-name').value = s.guardName || "";
+      document.getElementById('cfg-guard-office').value = s.guardOffice || "مصلحة الحراسة العامة للخارجية";
+      document.getElementById('cfg-year').value = s.schoolYear || "2026/2027";
+
+      document.getElementById('sidebar-school-name').textContent = s.schoolName || "المؤسسة التعليمية (غير محددة)";
+      document.getElementById('sidebar-school-meta').textContent = s.directorate ? `${s.directorate} • ${s.schoolYear}` : `الموسم الدراسي ${s.schoolYear || '2026/2027'}`;
+      document.getElementById('sidebar-guard-name').textContent = s.guardName || "الحارس العام للخارجية";
+      document.getElementById('sidebar-guard-num').textContent = s.guardOffice || "مصلحة الحراسة العامة";
+
+      // تحديث ترويسة المطبوعات الرسمية
+      document.getElementById('doc-header-academy').textContent = s.academy || "الأكاديمية الجهوية للتربية والتكوين";
+      document.getElementById('doc-header-directorate').textContent = s.directorate || "المديرية الإقليمية";
+      document.getElementById('doc-header-school').textContent = s.schoolName || "المؤسسة التعليمية";
+      document.getElementById('doc-header-guard-office').textContent = s.guardOffice || "مصلحة الحراسة العامة للخارجية";
+      document.getElementById('doc-header-year').textContent = s.schoolYear || "2026/2027";
+      document.getElementById('doc-footer-guard-name').textContent = s.guardName || "الحارس العام للخارجية";
+    }
+
+    function saveInstitutionSettings() {
+      appState.settings = {
+        academy: document.getElementById('cfg-academy').value.trim(),
+        directorate: document.getElementById('cfg-directorate').value.trim(),
+        schoolName: document.getElementById('cfg-school').value.trim(),
+        guardName: document.getElementById('cfg-guard-name').value.trim(),
+        guardOffice: document.getElementById('cfg-guard-office').value.trim() || "مصلحة الحراسة العامة للخارجية",
+        schoolYear: document.getElementById('cfg-year').value.trim() || "2026/2027"
+      };
+      saveState();
+      refreshAllUI();
+      showToast("تم حفظ إعدادات المؤسسة وتحديث ترويسة الوثائق الرسمية بنجاح.", "success");
+    }
+
+    // =========================================================
+    // الإضافة اليدوية للأقسام والتلاميذ
+    // =========================================================
+    function saveNewClassManual() {
+      const name = document.getElementById('new-cls-name').value.trim();
+      const level = document.getElementById('new-cls-level').value.trim() || "عام";
+      const room = document.getElementById('new-cls-room').value.trim() || "قاعة 01";
+
+      if (!name) {
+        showToast("المرجو إدخال اسم القسم الدراسي.", "error");
+        return;
+      }
+      if (!appState.allClasses.some(c => c.name === name)) {
+        appState.allClasses.push({ name, level, room });
+      }
+      document.getElementById('new-cls-name').value = '';
+      document.getElementById('new-cls-level').value = '';
+      document.getElementById('new-cls-room').value = '';
+      saveState();
+      closeModal('modal-add-class');
+      refreshAllUI();
+      showToast(`تمت إضافة القسم "${name}" بنجاح.`, "success");
+    }
+
+    function saveNewStudentManual() {
+      const name = document.getElementById('new-st-name').value.trim();
+      const massar = document.getElementById('new-st-massar').value.trim();
+      const level = document.getElementById('new-st-level').value.trim() || "غير محدد";
+      const className = document.getElementById('new-st-class').value.trim();
+      const guardianName = document.getElementById('new-st-guardian').value.trim() || "ولي أمر التلميذ";
+      const phone = document.getElementById('new-st-phone').value.trim() || "";
+
+      if (!name || !massar || !className) {
+        showToast("المرجو ملء الحقول الإجبارية (الاسم الكامل، رمز مسار، والقسم).", "error");
+        return;
+      }
+      if (appState.students.some(s => s.massar === massar)) {
+        showToast("يوجد تلميذ مسجل مسبقاً بنفس رمز مسار.", "warning");
+        return;
+      }
+
+      appState.students.push({
+        id: Date.now(),
+        name,
+        massar,
+        level,
+        className,
+        status: "present",
+        excusedHours: 0,
+        unexcusedHours: 0,
+        behaviorScore: 100,
+        guardianName,
+        phone
+      });
+
+      if (!appState.allClasses.some(c => c.name === className)) {
+        appState.allClasses.push({ name: className, level, room: "قاعة 01" });
+      }
+
+      ['new-st-name', 'new-st-massar', 'new-st-level', 'new-st-class', 'new-st-guardian', 'new-st-phone'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+
+      saveState();
+      closeModal('modal-add-student');
+      refreshAllUI();
+      showToast(`تمت إضافة التلميذ(ة) "${name}" إلى قاعدة البيانات بنجاح.`, "success");
+    }
+
+    function deleteStudent(studentId) {
+      appState.students = appState.students.filter(s => s.id !== studentId);
+      saveState();
+      refreshAllUI();
+      showToast("تم حذف التلميذ(ة) من اللائحة.", "info");
+    }
+
+    // =========================================================
+    // التنقل بين الأقسام الثمانية
+    // =========================================================
+    function setupNavigation() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.getAttribute('data-tab'));
+          document.getElementById('sidebar').classList.add('translate-x-full');
+          document.getElementById('sidebar-backdrop').classList.add('hidden');
+        });
+      });
+
+      document.getElementById('open-sidebar-btn').onclick = () => {
+        document.getElementById('sidebar').classList.remove('translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.remove('hidden');
+      };
+      document.getElementById('close-sidebar-btn').onclick = () => {
+        document.getElementById('sidebar').classList.add('translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      };
+      document.getElementById('sidebar-backdrop').onclick = () => {
+        document.getElementById('sidebar').classList.add('translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      };
+    }
+
+    function switchTab(tabId) {
+      const titles = {
+        dashboard: "لوحة القيادة العامة",
+        attendance: "تدبير الغياب والتأخر اليومي",
+        passes: "بوابة تبرير الغياب وتذاكر الدخول",
+        discipline: "تتبع الانضباط والسلوك التربوي",
+        communication: "التواصل الفوري مع أسر التلاميذ",
+        activities: "الأنشطة والحياة المدرسية",
+        reports: "التقارير والإحصاءات الدورية",
+        massar: "التكامل مع مسار وإعدادات المؤسسة"
+      };
+      document.getElementById('page-title').textContent = titles[tabId] || "لوحة القيادة";
+
+      ['dashboard', 'attendance', 'passes', 'discipline', 'communication', 'activities', 'reports', 'massar'].forEach(id => {
+        document.getElementById(`view-${id}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-tab') === tabId) {
+          btn.className = "nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all bg-emerald-600 text-white shadow-md";
+        } else {
+          btn.className = "nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all";
+        }
+      });
+
+      if (tabId === 'passes') renderOfficialDocumentPreview();
+      lucide.createIcons();
+    }
+
+    function populateAllStudentSelects() {
+      const hasStudents = appState.students.length > 0;
+      const html = hasStudents
+        ? appState.students.map(s => `<option value="${s.id}">${s.name} — ${s.className} (${s.massar})</option>`).join('')
+        : `<option value="">-- لا يوجد تلاميذ مسجلون بعد --</option>`;
+
+      ['pass-student-select', 'cert-student-select', 'disc-student-select', 'comm-student-select', 'club-student-select', 'acc-student-select'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      });
+
+      const datalist = document.getElementById('existing-classes-datalist');
+      if (datalist) {
+        datalist.innerHTML = appState.allClasses.map(c => `<option value="${c.name}">`).join('');
+      }
+
+      updateCommRecipientInfo();
+      fillCommTemplate();
+    }
+
+    function populateClassFilters() {
+      const levels = [...new Set(appState.allClasses.map(c => c.level).filter(Boolean))];
+      const levelSelect = document.getElementById('att-level-filter');
+      const currentLevel = levelSelect.value || 'all';
+      levelSelect.innerHTML = `<option value="all">جميع المستويات (${levels.length})</option>` +
+        levels.map(l => `<option value="${l}">${l}</option>`).join('');
+      if (levels.includes(currentLevel)) levelSelect.value = currentLevel;
+
+      const selectedLevel = levelSelect.value;
+      const classes = appState.allClasses.filter(c => selectedLevel === 'all' || c.level === selectedLevel);
+      const classSelect = document.getElementById('att-class-filter');
+      classSelect.innerHTML = `<option value="all">جميع الأقسام (${classes.length})</option>` +
+        classes.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+    }
+
+    function onLevelFilterChange() {
+      populateClassFilters();
+      renderAttendanceTable();
+    }
+
+    // =========================================================
+    // 1. لوحة القيادة (Dashboard)
+    // =========================================================
+    function renderDashboard() {
+      const total = appState.students.length;
+      const welcomeBanner = document.getElementById('empty-welcome-banner');
+      if (total === 0 && appState.allClasses.length === 0) {
+        welcomeBanner.classList.remove('hidden');
+      } else {
+        welcomeBanner.classList.add('hidden');
+      }
+
+      const absentList = appState.students.filter(s => s.status.startsWith('absent'));
+      const unexcusedList = appState.students.filter(s => s.status === 'absent_unexcused');
+      const lateList = appState.students.filter(s => s.status === 'late');
+      const presentCount = total - absentList.length;
+      const rate = total > 0 ? ((presentCount / total) * 100).toFixed(1) : "0";
+      const urgentList = appState.students.filter(s => s.unexcusedHours >= 12);
+
+      document.getElementById('dash-attendance-rate').textContent = `${rate}%`;
+      document.getElementById('dash-present-fraction').textContent = `${presentCount} حاضر من أصل ${total} تلميذ`;
+      document.getElementById('dash-absent-count').textContent = absentList.length;
+      document.getElementById('dash-unexcused-sub').textContent = `منهم ${unexcusedList.length} غياب غير مبرر`;
+      document.getElementById('dash-late-count').textContent = lateList.length;
+      document.getElementById('dash-urgent-count').textContent = urgentList.length;
+      document.getElementById('badge-absent').textContent = unexcusedList.length;
+      document.getElementById('badge-certs').textContent = appState.medicalCertificates.length;
+
+      // الأقسام التي لم يسجل غيابها بعد
+      const unrecorded = appState.allClasses.filter(c => !appState.recordedClassesToday.includes(c.name));
+      document.getElementById('unrecorded-classes-badge').textContent = `${unrecorded.length} أقسام`;
+      const unrecordedContainer = document.getElementById('unrecorded-classes-list');
+
+      if (appState.allClasses.length === 0) {
+        unrecordedContainer.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-slate-500 text-xs text-center space-y-2">
+          <p>لم يتم إضافة أي قسم دراسي بعد.</p>
+          <button onclick="openModal('modal-add-class')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold">+ إضافة أول قسم</button>
+        </div>`;
+      } else if (unrecorded.length === 0) {
+        unrecordedContainer.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold text-center">تم ضبط وتسجيل غياب جميع الأقسام المضافة لهذا اليوم.</div>`;
+      } else {
+        unrecordedContainer.innerHTML = unrecorded.map(c => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div>
+              <p class="text-xs font-bold text-slate-900">${c.name}</p>
+              <p class="text-[11px] text-slate-500">${c.level} • ${c.room}</p>
+            </div>
+            <button onclick="goRecordClass('${c.name}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-all">
+              تسجيل الغياب
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // المتأخرون اليوم
+      const lateContainer = document.getElementById('dash-late-students-list');
+      if (lateList.length === 0) {
+        lateContainer.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-slate-500 text-xs text-center">لا توجد حالات تأخر مسجلة حالياً.</div>`;
+      } else {
+        lateContainer.innerHTML = lateList.map(s => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div>
+              <p class="text-xs font-bold text-slate-900">${s.name} <span class="font-mono text-[11px] text-slate-400">(${s.massar})</span></p>
+              <p class="text-[11px] text-slate-500">${s.className}</p>
+            </div>
+            <button onclick="issuePassForStudent(${s.id}, 'pass')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="ticket" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>ورقة دخول</span>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // التنبيهات العاجلة
+      const urgentTbody = document.getElementById('dash-urgent-tbody');
+      if (urgentList.length === 0) {
+        urgentTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد حالات تجاوزت عتبة الغياب القانونية حالياً.</td></tr>`;
+      } else {
+        urgentTbody.innerHTML = urgentList.map(s => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-bold text-slate-900">${s.name}</td>
+            <td class="py-3 px-4 text-slate-600">${s.className}</td>
+            <td class="py-3 px-4 font-extrabold text-rose-600">${s.unexcusedHours} ساعة</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">خطر انقطاع</span>
+            </td>
+            <td class="py-3 px-4 text-center">
+              <button onclick="issuePassForStudent(${s.id}, 'summons')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold">
+                استدعاء ولي الأمر
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function goRecordClass(className) {
+      switchTab('attendance');
+      document.getElementById('att-level-filter').value = 'all';
+      populateClassFilters();
+      document.getElementById('att-class-filter').value = className;
+      renderAttendanceTable();
+    }
+
+    function initDashboardChart() {
+      const ctx = document.getElementById('dashboardAbsenceChart').getContext('2d');
+      dashboardChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['الساعات غير المبررة', 'الساعات المبررة'],
+          datasets: [{
+            label: 'مجموع الساعات المسجلة',
+            data: [0, 0],
+            backgroundColor: ['#e11d48', '#10b981'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+      updateDashboardChart();
+    }
+
+    function updateDashboardChart() {
+      if (!dashboardChartInstance) return;
+      const totalUnexc = appState.students.reduce((acc, s) => acc + (s.unexcusedHours || 0), 0);
+      const totalExc = appState.students.reduce((acc, s) => acc + (s.excusedHours || 0), 0);
+      dashboardChartInstance.data.datasets[0].data = [totalUnexc, totalExc];
+      dashboardChartInstance.update();
+    }
+
+    // =========================================================
+    // 2. تدبير الغياب والتأخر (Attendance)
+    // =========================================================
+    function renderAttendanceTable() {
+      const levelFilter = document.getElementById('att-level-filter').value;
+      const classFilter = document.getElementById('att-class-filter').value;
+      const query = document.getElementById('global-search-input').value.trim().toLowerCase();
+
+      const filtered = appState.students.filter(s => {
+        const matchLevel = levelFilter === 'all' || s.level === levelFilter;
+        const matchClass = classFilter === 'all' || s.className === classFilter;
+        const matchQuery = !query || s.name.toLowerCase().includes(query) || s.massar.toLowerCase().includes(query);
+        return matchLevel && matchClass && matchQuery;
+      });
+
+      document.getElementById('att-count-present').textContent = filtered.filter(s => s.status === 'present').length;
+      document.getElementById('att-count-unexcused').textContent = filtered.filter(s => s.status === 'absent_unexcused').length;
+      document.getElementById('att-count-medical').textContent = filtered.filter(s => s.status === 'absent_medical').length;
+      document.getElementById('att-count-family').textContent = filtered.filter(s => s.status === 'absent_family').length;
+      document.getElementById('att-count-late').textContent = filtered.filter(s => s.status === 'late').length;
+
+      const tbody = document.getElementById('attendance-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-12 text-center text-slate-500 space-y-3">
+          <p class="font-bold text-sm text-slate-700">لا يوجد تلاميذ مسجلون في هذه اللائحة حالياً</p>
+          <p class="text-xs text-slate-400">يمكنك إضافة التلاميذ يدوياً أو استيراد لوائحك من ملف Excel الخاص بمنظومة مسار.</p>
+          <div class="flex justify-center gap-2 pt-1">
+            <button onclick="openModal('modal-add-student')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">+ إضافة تلميذ يدوياً</button>
+            <button onclick="switchTab('massar')" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">استيراد من مسار</button>
+          </div>
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s, idx) => `
+        <tr class="hover:bg-slate-50/80 transition-colors">
+          <td class="py-3 px-4 font-bold text-slate-400">${idx + 1}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${s.name}</td>
+          <td class="py-3 px-4 font-mono text-slate-600">${s.massar}</td>
+          <td class="py-3 px-4 text-slate-600">${s.className}</td>
+          <td class="py-3 px-4">
+            <div class="inline-flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl">
+              <button onclick="updateStudentStatus(${s.id}, 'present')" class="px-2 py-1 rounded-lg font-bold transition-all ${s.status === 'present' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-white'}">حاضر</button>
+              <button onclick="updateStudentStatus(${s.id}, 'absent_unexcused')" class="px-2 py-1 rounded-lg font-bold transition-all ${s.status === 'absent_unexcused' ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-white'}">غير مبرر</button>
+              <button onclick="updateStudentStatus(${s.id}, 'absent_medical')" class="px-2 py-1 rounded-lg font-bold transition-all ${s.status === 'absent_medical' ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-white'}">شهادة طبية</button>
+              <button onclick="updateStudentStatus(${s.id}, 'absent_family')" class="px-2 py-1 rounded-lg font-bold transition-all ${s.status === 'absent_family' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-white'}">عذر عائلي</button>
+              <button onclick="updateStudentStatus(${s.id}, 'late')" class="px-2 py-1 rounded-lg font-bold transition-all ${s.status === 'late' ? 'bg-amber-500 text-white' : 'text-slate-600 hover:bg-white'}">تأخر</button>
+            </div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-1.5 font-bold">
+              <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">${s.unexcusedHours}س غ.م</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">${s.excusedHours}س م</span>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <div class="inline-flex items-center gap-1">
+              <button onclick="issuePassForStudent(${s.id}, 'pass')" title="إصدار ورقة دخول" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteStudent(${s.id})" title="حذف التلميذ" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function updateStudentStatus(studentId, newStatus) {
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) return;
+
+      const slotText = document.getElementById('att-slot-select').value;
+      const hoursDelta = slotText.includes('اليوم الكامل') ? 4 : 1;
+
+      if (student.status !== newStatus) {
+        if (newStatus === 'absent_unexcused') {
+          student.unexcusedHours += hoursDelta;
+          appState.commLogs.unshift({
+            studentName: student.name,
+            guardian: student.guardianName,
+            channel: "WhatsApp (تلقائي)",
+            message: `إشعار تلقائي: تسجيل غياب غير مبرر للتلميذ(ة) ${student.name} خلال ${slotText}.`,
+            time: new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' }),
+            status: "تم التسجيل"
+          });
+          showToast(`تم تسجيل غياب غير مبرر (+${hoursDelta}س) للتلميذ(ة) ${student.name}.`, "warning");
+        } else if (newStatus === 'absent_medical' || newStatus === 'absent_family') {
+          student.excusedHours += hoursDelta;
+        }
+      }
+
+      student.status = newStatus;
+      if (!appState.recordedClassesToday.includes(student.className)) {
+        appState.recordedClassesToday.push(student.className);
+      }
+
+      saveState();
+      refreshAllUI();
+    }
+
+    function markVisibleStudentsPresent() {
+      if (appState.students.length === 0) return;
+      const classFilter = document.getElementById('att-class-filter').value;
+      appState.students.forEach(s => {
+        if (classFilter === 'all' || s.className === classFilter) {
+          s.status = 'present';
+          if (!appState.recordedClassesToday.includes(s.className)) {
+            appState.recordedClassesToday.push(s.className);
+          }
+        }
+      });
+      saveState();
+      refreshAllUI();
+      showToast("تم ضبط وضعية تلاميذ القسم كحاضرين.", "success");
+    }
+
+    function confirmClassAttendanceRecord() {
+      if (appState.allClasses.length === 0) {
+        showToast("أضف قسماً وتلاميذ أولاً.", "warning");
+        return;
+      }
+      const classFilter = document.getElementById('att-class-filter').value;
+      if (classFilter !== 'all' && !appState.recordedClassesToday.includes(classFilter)) {
+        appState.recordedClassesToday.push(classFilter);
+      } else if (classFilter === 'all') {
+        appState.allClasses.forEach(c => {
+          if (!appState.recordedClassesToday.includes(c.name)) appState.recordedClassesToday.push(c.name);
+        });
+      }
+      saveState();
+      refreshAllUI();
+      showToast("تم تأكيد وحفظ سجل المواظبة بنجاح.", "success");
+    }
+
+    // =========================================================
+    // 3. بوابة تبرير الغياب وتذاكر الدخول وأرشفة الشهادات الطبية
+    // =========================================================
+    function switchPassesSubtab(sub) {
+      const ticketTab = document.getElementById('passes-subtab-ticket');
+      const certsTab = document.getElementById('passes-subtab-certs');
+      const btnTicket = document.getElementById('subtab-btn-ticket');
+      const btnCerts = document.getElementById('subtab-btn-certs');
+
+      if (sub === 'ticket') {
+        ticketTab.classList.remove('hidden');
+        certsTab.classList.add('hidden');
+        certsTab.classList.remove('grid');
+        btnTicket.className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white";
+        btnCerts.className = "px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50";
+      } else {
+        ticketTab.classList.add('hidden');
+        certsTab.classList.remove('hidden');
+        certsTab.classList.add('grid');
+        btnCerts.className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white";
+        btnTicket.className = "px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50";
+      }
+    }
+
+    function selectDocumentType(type) {
+      currentDocType = type;
+      ['pass', 'summons', 'commitment'].forEach(t => {
+        const btn = document.getElementById(`doc-btn-${t}`);
+        if (t === type) {
+          btn.className = "py-2 px-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-800";
+        } else {
+          btn.className = "py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600";
+        }
+      });
+      renderOfficialDocumentPreview();
+    }
+
+    function renderOfficialDocumentPreview() {
+      const studentId = parseInt(document.getElementById('pass-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      const reason = document.getElementById('pass-reason-select').value;
+      const dateVal = document.getElementById('pass-date-input').value || new Date().toISOString().split('T')[0];
+      const timeVal = document.getElementById('pass-time-input').value;
+      const notes = document.getElementById('pass-notes-input').value;
+      const serial = student ? `${appState.settings.schoolYear.split('/')[0] || '2026'}/${String(student.id).slice(-4)}` : "2026/0001";
+
+      const titles = {
+        pass: "ورقة السماح بالدخول إلى القسم",
+        summons: "استدعاء ولي أمر التلميذ(ة)",
+        commitment: "التزام كتابي باحترام النظام الداخلي"
+      };
+
+      document.getElementById('doc-preview-title').textContent = titles[currentDocType];
+      document.getElementById('doc-serial-num').textContent = serial;
+      document.getElementById('doc-preview-date').textContent = dateVal;
+      document.getElementById('doc-preview-time').textContent = timeVal;
+      document.getElementById('doc-student-name').textContent = student ? student.name : "اختر تلميذاً من القائمة";
+      document.getElementById('doc-student-massar').textContent = student ? student.massar : "--";
+      document.getElementById('doc-student-class').textContent = student ? student.className : "--";
+      document.getElementById('doc-preview-reason').textContent = reason;
+      document.getElementById('doc-preview-notes').textContent = notes;
+
+      const qrContainer = document.getElementById('qrcode-container');
+      qrContainer.innerHTML = '';
+      const qrPayload = `MASSAR:${student ? student.massar : 'NONE'}|DOC:${serial}|DATE:${dateVal}|TIME:${timeVal}`;
+      new QRCode(qrContainer, {
+        text: qrPayload,
+        width: 72,
+        height: 72,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function issuePassForStudent(studentId, docType = 'pass') {
+      switchTab('passes');
+      switchPassesSubtab('ticket');
+      document.getElementById('pass-student-select').value = studentId;
+      selectDocumentType(docType);
+    }
+
+    function triggerPrintDocument() {
+      window.print();
+    }
+
+    function archiveMedicalCertificate() {
+      const studentId = parseInt(document.getElementById('cert-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) {
+        showToast("أضف تلاميذ أولاً لتتمكن من أرشفة شهادة طبية.", "warning");
+        return;
+      }
+
+      const dateVal = document.getElementById('cert-date-input').value;
+      const days = parseInt(document.getElementById('cert-days-input').value) || 1;
+      const doctor = document.getElementById('cert-doctor-input').value.trim() || "طبيب الصحة المدرسية";
+      const fileInput = document.getElementById('cert-file-input');
+      const fileName = fileInput.files && fileInput.files[0] ? fileInput.files[0].name : `Certificat_${student.massar}_${dateVal}.pdf`;
+
+      appState.medicalCertificates.unshift({
+        id: Date.now(),
+        studentName: student.name,
+        className: student.className,
+        date: dateVal,
+        days,
+        doctor,
+        fileName
+      });
+
+      const hoursCovered = days * 4;
+      const transferred = Math.min(student.unexcusedHours, hoursCovered);
+      student.unexcusedHours -= transferred;
+      student.excusedHours += transferred;
+      if (student.status === 'absent_unexcused') student.status = 'absent_medical';
+
+      document.getElementById('cert-doctor-input').value = '';
+      saveState();
+      refreshAllUI();
+      showToast(`تمت أرشفة الشهادة الطبية وتبرير ${transferred} ساعات غياب للتلميذ(ة) ${student.name}.`, "success");
+    }
+
+    function renderMedicalCertificates() {
+      const tbody = document.getElementById('certs-archive-tbody');
+      if (appState.medicalCertificates.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">لا توجد شهادات طبية مؤرشفة بعد.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = appState.medicalCertificates.map(c => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-900">${c.studentName}</td>
+          <td class="py-3 px-4 text-slate-600">${c.className}</td>
+          <td class="py-3 px-4 font-mono">${c.date}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">${c.days} أيام</span></td>
+          <td class="py-3 px-4 text-slate-600">${c.doctor}</td>
+          <td class="py-3 px-4"><span class="text-emerald-700 font-bold">${c.fileName}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================
+    // 4. تتبع الانضباط والسلوك (Discipline)
+    // =========================================================
+    function addDisciplineEntry() {
+      const studentId = parseInt(document.getElementById('disc-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) {
+        showToast("أضف تلاميذ أولاً لتسجيل التقارير السلوكية.", "warning");
+        return;
+      }
+
+      const category = document.getElementById('disc-category-select').value;
+      const source = document.getElementById('disc-source-input').value.trim() || "الحراسة العامة للخارجية";
+      const details = document.getElementById('disc-details-input').value.trim();
+
+      if (!details) {
+        showToast("المرجو كتابة تفاصيل الواقعة أو المبادرة التربوية.", "error");
+        return;
+      }
+
+      const meta = {
+        praise: { title: "نقطة تميز وسلوك حسن (+5)", delta: 5 },
+        teacher_report: { title: "تقرير أستاذ مادة (-5)", delta: -5 },
+        commitment: { title: "تعهد والتزام كتابي (-10)", delta: -10 },
+        council: { title: "استدعاء / مقرر مجلس الانضباط (-15)", delta: -15 }
+      }[category];
+
+      student.behaviorScore = Math.max(0, Math.min(120, (student.behaviorScore || 100) + meta.delta));
+
+      appState.disciplineLogs.unshift({
+        id: Date.now(),
+        studentName: student.name,
+        className: student.className,
+        category,
+        title: meta.title,
+        source,
+        details,
+        date: new Date().toISOString().split('T')[0]
+      });
+
+      document.getElementById('disc-details-input').value = '';
+      document.getElementById('disc-source-input').value = '';
+      saveState();
+      refreshAllUI();
+      showToast(`تم التدوين في السجل التربوي وتحديث رصيد السلوك (${student.behaviorScore} نقطة).`, "success");
+    }
+
+    function renderDisciplineSection() {
+      const scoresBar = document.getElementById('behavior-scores-bar');
+      if (appState.students.length === 0) {
+        scoresBar.innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-2">تظهر هنا أرصدة السلوك فور إضافة التلاميذ.</p>`;
+      } else {
+        scoresBar.innerHTML = appState.students.slice(0, 6).map(s => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${s.name}</p>
+              <p class="text-[10px] text-slate-500 truncate">${s.className}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ${s.behaviorScore >= 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${s.behaviorScore} ن
+            </span>
+          </div>
+        `).join('');
+      }
+
+      const badges = {
+        praise: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        teacher_report: "bg-amber-50 text-amber-700 border-amber-200",
+        commitment: "bg-sky-50 text-sky-700 border-sky-200",
+        council: "bg-rose-50 text-rose-700 border-rose-200"
+      };
+
+      const list = document.getElementById('discipline-entries-list');
+      if (appState.disciplineLogs.length === 0) {
+        list.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200/80 text-center text-xs text-slate-400">سجل الانضباط والسلوك فارغ حالياً.</div>`;
+        return;
+      }
+
+      list.innerHTML = appState.disciplineLogs.map(item => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-bold text-sm text-slate-900">${item.studentName}</span>
+              <span class="text-xs text-slate-500 mr-2">(${item.className})</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${badges[item.category] || badges.teacher_report}">
+              ${item.title}
+            </span>
+          </div>
+          <p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl leading-relaxed">${item.details}</p>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>المصدر: ${item.source}</span>
+            <span>التاريخ: ${item.date}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 5. التواصل الفوري مع الأسر (Family Communication)
+    // =========================================================
+    function selectCommChannel(channel) {
+      currentCommChannel = channel;
+      const map = { WhatsApp: 'whatsapp', SMS: 'sms', Email: 'email' };
+      Object.entries(map).forEach(([ch, id]) => {
+        const btn = document.getElementById(`ch-btn-${id}`);
+        if (ch === channel) {
+          btn.className = "py-2 px-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-800";
+        } else {
+          btn.className = "py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600";
+        }
+      });
+    }
+
+    function updateCommRecipientInfo() {
+      const studentId = parseInt(document.getElementById('comm-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      const infoEl = document.getElementById('comm-guardian-info');
+      if (student) {
+        infoEl.textContent = `ولي الأمر: ${student.guardianName} • الهاتف: ${student.phone || 'غير مسجل'}`;
+      } else {
+        infoEl.textContent = "";
+      }
+    }
+
+    function fillCommTemplate() {
+      const studentId = parseInt(document.getElementById('comm-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      const tpl = document.getElementById('comm-template-select').value;
+      const textarea = document.getElementById('comm-message-textarea');
+      const schoolLabel = appState.settings.schoolName || "المؤسسة التعليمية";
+
+      if (!student) {
+        textarea.value = "السلام عليكم، نخبركم بوضعية تمدرس ابنكم/ابنتكم...";
+        return;
+      }
+
+      const templates = {
+        absence: `السلام عليكم ${student.guardianName}، نخبركم بتسجيل غياب غير مبرر للتلميذ(ة) ${student.name} (${student.className}) اليوم بـ ${schoolLabel}. المرجو الحضور لتبرير الغياب.`,
+        late: `السلام عليكم ${student.guardianName}، نثير انتباهكم إلى تأخر ابنكم/ابنتكم ${student.name} عن الحصة الصباحية بـ ${schoolLabel}. المرجو الحرص على احترام التوقيت المدرسي.`,
+        summons: `السلام عليكم ${student.guardianName}، المرجو الحضور العاجل غداً صباحاً إلى مكتب الحراسة العامة للخارجية بـ ${schoolLabel} لأمر يهم تمدرس ${student.name}.`,
+        praise: `السلام عليكم ${student.guardianName}، يسر إدارة ${schoolLabel} تنويهكم بالسلوك الحسن والمواظبة المتميزة للتلميذ(ة) ${student.name}.`
+      };
+      textarea.value = templates[tpl];
+    }
+
+    function sendInternalNotification() {
+      const studentId = parseInt(document.getElementById('comm-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) {
+        showToast("أضف تلاميذ أولاً لإرسال الإشعارات.", "warning");
+        return;
+      }
+      const msg = document.getElementById('comm-message-textarea').value.trim();
+      if (!msg) return;
+
+      appState.commLogs.unshift({
+        studentName: student.name,
+        guardian: student.guardianName,
+        channel: currentCommChannel,
+        message: msg,
+        time: new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' }),
+        status: "تم التسليم وتوثيقه"
+      });
+
+      saveState();
+      renderCommSection();
+      showToast(`تم توثيق الإشعار عبر ${currentCommChannel} في سجل التبليغ.`, "success");
+    }
+
+    function openRealWhatsAppWeb() {
+      const studentId = parseInt(document.getElementById('comm-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student || !student.phone) {
+        showToast("رقم هاتف ولي الأمر غير متوفر لهذا التلميذ.", "warning");
+        return;
+      }
+      const msg = document.getElementById('comm-message-textarea').value.trim();
+      const intlPhone = "212" + student.phone.replace(/\D/g, '').replace(/^0/, '');
+      sendInternalNotification();
+      window.open(`https://wa.me/${intlPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function renderCommSection() {
+      document.getElementById('comm-total-badge').textContent = `${appState.commLogs.length} مراسلات`;
+      const tbody = document.getElementById('comm-delivery-tbody');
+      if (appState.commLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">سجل الإرسال فارغ. ستظهر هنا جميع الإشعارات المرسلة لأولياء الأمور.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = appState.commLogs.map(log => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-900">${log.studentName}</td>
+          <td class="py-3 px-4 text-slate-600">${log.guardian}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${log.channel}</span></td>
+          <td class="py-3 px-4 text-slate-700 max-w-xs truncate" title="${log.message}">${log.message}</td>
+          <td class="py-3 px-4 font-mono text-slate-500">${log.time}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">${log.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================
+    // 6. الأنشطة والحياة المدرسية (Activities, Accidents, Guard)
+    // =========================================================
+    function switchActivitySubtab(sub) {
+      ['clubs', 'accidents', 'guard'].forEach(id => {
+        const el = document.getElementById(`act-subtab-${id}`);
+        const btn = document.getElementById(`act-btn-${id}`);
+        if (id === sub) {
+          el.classList.remove('hidden');
+          el.classList.add('grid');
+          btn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white";
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('grid');
+          btn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200";
+        }
+      });
+    }
+
+    function addStudentToClub() {
+      const club = document.getElementById('club-name-input').value.trim();
+      const studentId = parseInt(document.getElementById('club-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      const role = document.getElementById('club-role-select').value;
+
+      if (!club || !student) {
+        showToast("اختر تلميذاً وأدخل اسم النادي التربوي أولاً.", "warning");
+        return;
+      }
+
+      appState.clubMembers.unshift({
+        club,
+        studentName: student.name,
+        className: student.className,
+        role
+      });
+      document.getElementById('club-name-input').value = '';
+      saveState();
+      renderActivitiesSection();
+      showToast(`تم تسجيل ${student.name} في ${club}.`, "success");
+    }
+
+    function addSchoolAccident() {
+      const studentId = parseInt(document.getElementById('acc-student-select').value);
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) {
+        showToast("أضف تلاميذ أولاً للتصريح بحادثة مدرسية.", "warning");
+        return;
+      }
+      const date = document.getElementById('acc-date-input').value;
+      const place = document.getElementById('acc-place-input').value.trim() || "ساحة المؤسسة";
+      const injury = document.getElementById('acc-injury-input').value.trim() || "إصابة خفيفة";
+      const insuranceNo = document.getElementById('acc-insurance-input').value.trim() || "--";
+
+      appState.accidents.unshift({
+        id: Date.now(),
+        studentName: student.name,
+        className: student.className,
+        date,
+        place,
+        injury,
+        insuranceNo,
+        status: "قيد التتبع"
+      });
+      ['acc-place-input', 'acc-injury-input', 'acc-insurance-input'].forEach(id => document.getElementById(id).value = '');
+      saveState();
+      renderActivitiesSection();
+      showToast(`تم فتح محضر حادثة مدرسية للتلميذ(ة) ${student.name}.`, "warning");
+    }
+
+    function addGuardShiftEntry() {
+      const spot = document.getElementById('guard-spot-input').value.trim();
+      const morning = document.getElementById('guard-morning-input').value.trim() || "--";
+      const breakTime = document.getElementById('guard-break-input').value.trim() || "--";
+      const afternoon = document.getElementById('guard-afternoon-input').value.trim() || "--";
+
+      if (!spot) {
+        showToast("أدخل اسم الفضاء أو نقطة الحراسة.", "error");
+        return;
+      }
+
+      appState.guardSchedule.push({ id: Date.now(), spot, morning, breakTime, afternoon });
+      ['guard-spot-input', 'guard-morning-input', 'guard-break-input', 'guard-afternoon-input'].forEach(id => document.getElementById(id).value = '');
+      saveState();
+      renderActivitiesSection();
+      showToast("تمت إضافة نقطة الحراسة لجدول المداومة.", "success");
+    }
+
+    function deleteGuardShift(id) {
+      appState.guardSchedule = appState.guardSchedule.filter(g => g.id !== id);
+      saveState();
+      renderActivitiesSection();
+    }
+
+    function renderActivitiesSection() {
+      const clubsContainer = document.getElementById('clubs-cards-container');
+      if (appState.clubMembers.length === 0) {
+        clubsContainer.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200/80 text-center text-xs text-slate-400">لا توجد أندية أو منخرطون مسجلون بعد.</div>`;
+      } else {
+        const grouped = {};
+        appState.clubMembers.forEach(m => {
+          if (!grouped[m.club]) grouped[m.club] = [];
+          grouped[m.club].push(m);
+        });
+        clubsContainer.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + Object.entries(grouped).map(([clubName, members]) => `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-xs text-slate-900">${clubName}</h4>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">${members.length} منخرطين</span>
+            </div>
+            <div class="space-y-1.5">
+              ${members.map(m => `
+                <div class="flex items-center justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                  <span class="font-semibold text-slate-800">${m.studentName}</span>
+                  <span class="text-[10px] text-emerald-700 font-bold">${m.role}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('') + `</div>`;
+      }
+
+      const accTbody = document.getElementById('accidents-tbody');
+      if (appState.accidents.length === 0) {
+        accTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد حوادث مدرسية مسجلة.</td></tr>`;
+      } else {
+        accTbody.innerHTML = appState.accidents.map(a => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-bold text-slate-900">${a.studentName}</td>
+            <td class="py-3 px-4 text-slate-600">${a.date} • ${a.place}</td>
+            <td class="py-3 px-4 text-slate-700">${a.injury}</td>
+            <td class="py-3 px-4 font-mono text-xs">${a.insuranceNo}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold">${a.status}</span></td>
+          </tr>
+        `).join('');
+      }
+
+      const guardTbody = document.getElementById('guard-schedule-tbody');
+      if (appState.guardSchedule.length === 0) {
+        guardTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">جدول توزيع الحراسة فارغ حالياً.</td></tr>`;
+      } else {
+        guardTbody.innerHTML = appState.guardSchedule.map(g => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3.5 px-4 font-bold text-slate-900">${g.spot}</td>
+            <td class="py-3.5 px-4 text-slate-700">${g.morning}</td>
+            <td class="py-3.5 px-4 text-slate-700">${g.breakTime}</td>
+            <td class="py-3.5 px-4 text-slate-700">${g.afternoon}</td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="deleteGuardShift(${g.id})" class="text-rose-600 hover:underline font-bold">حذف</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // =========================================================
+    // 7. التقارير والإحصاءات وتصدير Excel حقيقي (.xlsx)
+    // =========================================================
+    function renderReportsSection() {
+      const classesTbody = document.getElementById('reports-classes-tbody');
+      if (appState.allClasses.length === 0) {
+        classesTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">لا توجد أقسام مسجلة لعرض الإحصاءات.</td></tr>`;
+      } else {
+        classesTbody.innerHTML = appState.allClasses.map(cls => {
+          const sts = appState.students.filter(s => s.className === cls.name);
+          const exc = sts.reduce((acc, s) => acc + s.excusedHours, 0);
+          const unexc = sts.reduce((acc, s) => acc + s.unexcusedHours, 0);
+          const attRate = sts.length ? Math.max(0, (100 - (unexc / (sts.length * 2)))).toFixed(1) : "100.0";
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-bold text-slate-900">${cls.name}</td>
+              <td class="py-3 px-4 text-slate-600">${cls.level}</td>
+              <td class="py-3 px-4 font-bold">${sts.length}</td>
+              <td class="py-3 px-4 text-sky-700 font-bold">${exc} ساعة</td>
+              <td class="py-3 px-4 text-rose-600 font-bold">${unexc} ساعة</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">${attRate}%</span></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const atRisk = appState.students.filter(s => s.unexcusedHours >= 10);
+      document.getElementById('dropout-risk-count').textContent = atRisk.length;
+      const dropoutTbody = document.getElementById('reports-dropout-tbody');
+      if (atRisk.length === 0) {
+        dropoutTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">لا يوجد تلاميذ مهددون بالهدر المدرسي حالياً.</td></tr>`;
+      } else {
+        dropoutTbody.innerHTML = atRisk.map(s => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-bold text-slate-900">${s.name}</td>
+            <td class="py-3 px-4 font-mono">${s.massar}</td>
+            <td class="py-3 px-4">${s.className}</td>
+            <td class="py-3 px-4 font-extrabold text-rose-600">${s.unexcusedHours} ساعة</td>
+            <td class="py-3 px-4 font-mono">${s.phone || '--'}</td>
+            <td class="py-3 px-4 text-slate-700 font-semibold">${s.unexcusedHours >= 15 ? 'رسالة إنذار مضمونة + خلية اليقظة' : 'استدعاء ولي الأمر وتوقيع التزام'}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function exportRealExcelReport() {
+      if (appState.students.length === 0) {
+        showToast("قاعدة البيانات فارغة، أضف معطيات أولاً لتصدير التقرير.", "warning");
+        return;
+      }
+      const rows = appState.students.map(s => ({
+        "رمز مسار": s.massar,
+        "النسب والاسم": s.name,
+        "المستوى": s.level,
+        "القسم": s.className,
+        "الساعات المبررة": s.excusedHours,
+        "الساعات غير المبررة": s.unexcusedHours,
+        "نقطة السلوك": s.behaviorScore,
+        "ولي الأمر": s.guardianName,
+        "الهاتف": s.phone
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "تقرير المواظبة والانضباط");
+      XLSX.writeFile(wb, `تقرير_الحراسة_العامة_${appState.settings.schoolYear.replace('/', '-')}.xlsx`);
+      showToast("تم تصدير ملف Excel (.xlsx) بنجاح.", "success");
+    }
+
+    // =========================================================
+    // 8. التكامل مع منظومة "مسار" (Massar Excel Template & Import)
+    // =========================================================
+    function downloadEmptyMassarTemplate() {
+      // قالب Excel فارغ يحتوي على رؤوس الأعمدة فقط لتعبئته من طرف المستخدم
+      const headers = [[
+        "رمز مسار",
+        "النسب والاسم",
+        "القسم",
+        "المستوى",
+        "ولي الأمر",
+        "الهاتف"
+      ]];
+      const ws = XLSX.utils.aoa_to_sheet(headers);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Massar_Students");
+      XLSX.writeFile(wb, "قالب_استيراد_مسار_فارغ.xlsx");
+      showToast("تم تحميل قالب Excel فارغ. املأه بمعطياتك ثم ارفعه هنا.", "info");
+    }
+
+    function handleMassarExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonRows = XLSX.utils.sheet_to_json(firstSheet);
+
+          let addedCount = 0;
+          jsonRows.forEach((row, index) => {
+            const massar = String(row["رمز مسار"] || row["رقم مسار"] || row["Code Massar"] || row["Massar"] || `M-${Date.now()}-${index}`).trim();
+            const name = String(row["النسب والاسم"] || row["الاسم الكامل"] || row["Nom et Prénom"] || row["Nom"] || "").trim();
+            const className = String(row["القسم"] || row["Classe"] || "قسم غير محدد").trim();
+            const level = String(row["المستوى"] || row["Niveau"] || "غير محدد").trim();
+            const guardianName = String(row["ولي الأمر"] || row["Tuteur"] || "ولي أمر التلميذ").trim();
+            const phone = String(row["الهاتف"] || row["Téléphone"] || "").trim();
+
+            if (name && !appState.students.some(s => s.massar === massar)) {
+              appState.students.push({
+                id: Date.now() + index,
+                name,
+                massar,
+                level,
+                className,
+                status: "present",
+                excusedHours: 0,
+                unexcusedHours: 0,
+                behaviorScore: 100,
+                guardianName,
+                phone
+              });
+              if (!appState.allClasses.some(c => c.name === className)) {
+                appState.allClasses.push({ name: className, level, room: "قاعة 01" });
+              }
+              addedCount++;
+            }
+          });
+
+          event.target.value = '';
+          saveState();
+          refreshAllUI();
+          showToast(`تم استيراد ${addedCount} تلميذ(ة) من ملف Excel بنجاح.`, "success");
+        } catch (err) {
+          showToast("تعذر قراءة الملف. تأكد من أنه بصيغة Excel صحيحة.", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function addTimetableRow() {
+      const className = document.getElementById('tt-class').value.trim();
+      const slot = document.getElementById('tt-slot').value.trim();
+      const subject = document.getElementById('tt-subject').value.trim();
+      const teacher = document.getElementById('tt-teacher').value.trim();
+
+      if (!className || !slot || !subject) {
+        showToast("أدخل القسم، الحصة، والمادة الدراسية.", "error");
+        return;
+      }
+
+      appState.timetables.push({ id: Date.now(), className, slot, subject, teacher: teacher || "--" });
+      ['tt-class', 'tt-slot', 'tt-subject', 'tt-teacher'].forEach(id => document.getElementById(id).value = '');
+      saveState();
+      renderMassarTimetable();
+      showToast("تمت إضافة الحصة لجدول الحصص.", "success");
+    }
+
+    function deleteTimetableRow(id) {
+      appState.timetables = appState.timetables.filter(t => t.id !== id);
+      saveState();
+      renderMassarTimetable();
+    }
+
+    function renderMassarTimetable() {
+      const tbody = document.getElementById('massar-timetable-tbody');
+      if (appState.timetables.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد حصص مسجلة في جدول الحصص بعد.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = appState.timetables.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-900">${t.className}</td>
+          <td class="py-3 px-4 text-slate-600">${t.slot}</td>
+          <td class="py-3 px-4 font-semibold text-emerald-700">${t.subject}</td>
+          <td class="py-3 px-4 text-slate-700">${t.teacher}</td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="deleteTimetableRow(${t.id})" class="text-rose-600 hover:underline font-bold">حذف</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================
+    // نظام التنبيهات المنبثقة (Toast Notifications)
+    // =========================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-slate-900 border-r-4 border-emerald-500',
+        warning: 'bg-slate-900 border-r-4 border-amber-500',
+        error: 'bg-rose-700 border-r-4 border-white',
+        info: 'bg-slate-800 border-r-4 border-sky-400'
+      };
+      const toast = document.createElement('div');
+      toast.className = `${colors[type] || colors.success} text-white px-4 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center justify-between gap-3 pointer-events-auto transition-all`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white text-base leading-none">&times;</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4500);
+    }
+  </script>
+</body>
+</html>
